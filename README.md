@@ -80,3 +80,9 @@ bash publish.sh
 ```
 
 This creates public repository `cuzzaintit321/linux-process-inspector`, sets its description, commits source/tests/docs/workflow, and pushes. Built binaries, reports, and local config are ignored. It stops when a local checkout or remote already exists; inspect partial publication before retrying. No software license has been selected on your behalf.
+
+## Commercial Licensing
+
+Original proprietary material is reserved to Jason Paul Edwards. Commercial use, redistribution, resale and white-label licensing require prior written authorization and agreed licensing fees, except where existing licenses, applicable law or GitHub terms permit otherwise. Third-party materials retain their respective licenses.
+
+For pricing and licensing inquiries, visit [jasonpauledwards.com](https://jasonpauledwards.com/). See [LICENSE](LICENSE) for applicable terms.
