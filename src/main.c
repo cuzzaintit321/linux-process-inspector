@@ -121,6 +121,6 @@ int main(int argc, char **argv) {
         puts("One read-only sample. RSS is resident memory, not CPU usage or unique physical memory.");
     }
     free(items);
-    if (ferror(stdout)) return 2;
+    if (fflush(stdout) == EOF || ferror(stdout)) return 2;
     return skipped || capped ? 1 : 0;
 }
