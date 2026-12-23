@@ -1,10 +1,23 @@
 # Linux Process Inspector
 
+[![Automated checks](https://github.com/cuzzaintit321/linux-process-inspector/actions/workflows/checks.yml/badge.svg)](https://github.com/cuzzaintit321/linux-process-inspector/actions/workflows/checks.yml)
+
 ![linux-process-inspector project banner](docs/project-banner.webp)
 
 A read-only **C11** command-line app that reads Linux `/proc` process status files, sorts processes by resident memory/PID/name, filters by name or UID, and prints a table or JSON.
 
  The app itself is C; a small Python standard-library test harness exercises the compiled binary.
+
+## Engineering overview
+
+A systems-programming utility for interpreting kernel-provided procfs records and producing deterministic terminal or JSON output. Unlike a process controller, it performs no signals or configuration changes; transient processes and unavailable fields are part of its operating model.
+
+**Source map**
+
+- [`src`](src) — C implementation.
+- [`Makefile`](Makefile) — Build targets.
+- [`tests`](tests) — CLI test harness.
+- [`docs`](docs) — Project documentation.
 
 ## Build and run
 
