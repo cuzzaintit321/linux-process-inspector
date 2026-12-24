@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-cd -- "$(dirname -- "$0")"
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")" || exit 1
 gh auth status
 gh auth setup-git
 if [[ -e .git ]]; then echo 'Git checkout exists; review before publishing manually.'; exit 1; fi

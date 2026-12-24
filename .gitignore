@@ -2,5 +2,11 @@
 /reports/
 *.local.json
 *.log
+*.o
+*.gcda
+*.gcno
+*.gcov
 __pycache__/
+.pytest_cache/
+.ruff_cache/
 .env

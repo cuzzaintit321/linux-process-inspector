@@ -1,15 +1,68 @@
 name: checks
-on: [push, pull_request]
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
 permissions:
   contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  test:
+  build-and-test:
+    name: Build, test & sanitize (${{ matrix.cc }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        cc: [gcc, clang]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: make test
-      - run: make sanitize
-      - run: bash -n publish.sh
+      - name: Build and run unit and CLI tests
+        run: |
+          make clean
+          make test CC=${{ matrix.cc }}
+      - name: Verify ELF hardening flags
+        if: matrix.cc == 'gcc'
+        run: |
+          readelf -h build/process-inspector | grep -Eq 'Type:[[:space:]]+DYN'
+          readelf -l build/process-inspector | grep -q 'GNU_RELRO'
+          readelf -d build/process-inspector | grep -q 'BIND_NOW'
+          nm -D build/process-inspector | grep -q '__stack_chk_fail'
+      - name: Verify install target and live /proc smoke check
+        run: |
+          make install DESTDIR=/tmp/lpi-stage
+          /tmp/lpi-stage/usr/local/bin/process-inspector --help >/dev/null
+          set +e
+          /tmp/lpi-stage/usr/local/bin/process-inspector --limit 5 --json > /tmp/lpi-smoke.json
+          rc=$?
+          set -e
+          test "$rc" -eq 0 -o "$rc" -eq 1
+          python3 -m json.tool /tmp/lpi-smoke.json >/dev/null
+          rm -rf /tmp/lpi-stage /tmp/lpi-smoke.json
+      - name: Run ASan and UBSan test suite
+        run: make sanitize CC=${{ matrix.cc }}
+
+  static-checks:
+    name: Static analysis & script lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Shell script syntax and ShellCheck
+        run: |
+          bash -n publish.sh
+          shellcheck publish.sh
+      - name: Python syntax check
+        run: python3 -m py_compile tests/test_cli.py
+      - name: Install and run cppcheck
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq cppcheck
+          cppcheck --enable=warning,performance,portability --std=c11 --error-exitcode=1 --inline-suppr -I src src/ tests/
