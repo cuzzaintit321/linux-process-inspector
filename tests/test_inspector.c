@@ -13,11 +13,13 @@ static bool parse_bytes(const char *data, size_t len, unsigned long pid, Process
     FILE *stream = tmpfile();
     assert(stream != NULL);
     if (len > 0) {
-        assert(fwrite(data, 1, len, stream) == len);
+        size_t written = fwrite(data, 1, len, stream);
+        assert(written == len);
     }
     rewind(stream);
     bool result = read_status(stream, pid, process);
-    assert(fclose(stream) == 0);
+    int closed = fclose(stream);
+    assert(closed == 0);
     return result;
 }
 
@@ -86,7 +88,8 @@ static void test_read_status_rejections(void) {
     assert(empty != NULL);
     assert(!read_status(empty, 1, NULL));
     assert(!read_status(empty, 1, &process));
-    assert(fclose(empty) == 0);
+    int closed = fclose(empty);
+    assert(closed == 0);
 
     /* Missing required fields or whitespace-only fields. */
     assert(!parse("Name:\tincomplete\nState:\tR\n", &process));
@@ -134,7 +137,8 @@ static void test_read_status_rejections(void) {
     }
     rewind(many);
     assert(!read_status(many, 42, &process));
-    assert(fclose(many) == 0);
+    int closed_many = fclose(many);
+    assert(closed_many == 0);
 }
 
 static void test_sorting(void) {
@@ -160,8 +164,10 @@ static void test_json_string(void) {
     json_string(stream, "a\"b\\c\n\033\x7f\x80\xff");
     rewind(stream);
     char output[256] = {0};
-    assert(fgets(output, sizeof output, stream) != NULL);
-    assert(fclose(stream) == 0);
+    char *got = fgets(output, sizeof output, stream);
+    assert(got != NULL);
+    int closed_stream = fclose(stream);
+    assert(closed_stream == 0);
     assert(strcmp(output, "\"a\\\"b\\\\c\\u000a\\u001b\\u007f\\u0080\\u00ff\"") == 0);
 
     /* Safe no-ops on NULL arguments. */
@@ -169,7 +175,8 @@ static void test_json_string(void) {
     FILE *empty = tmpfile();
     assert(empty != NULL);
     json_string(empty, NULL);
-    assert(fclose(empty) == 0);
+    int closed_empty = fclose(empty);
+    assert(closed_empty == 0);
 }
 
 int main(void) {
